@@ -2,8 +2,8 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from security.url_security_service import URLSecurityError, normalize_user_url
-from websites.models import Website
+from security.url_security_service import URLSecurityError
+from websites.services import resolve_target_website_and_path
 from .models import CrawlJob, MobileCheckReport
 from .serializers import CrawlJobSerializer, MobileCheckReportSerializer
 from .services import analyze_mobile_responsiveness, run_internal_crawl
@@ -13,22 +13,14 @@ class CrawlerStartView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
-        website_id = request.data.get('website_id')
-        raw_url = request.data.get('url', '')
         max_pages = request.data.get('max_pages', 12)
-
-        website = Website.objects.filter(pk=website_id).first() if website_id else None
-        if not website and raw_url:
-            try:
-                norm = normalize_user_url(raw_url, resolve_dns=True)
-            except URLSecurityError as exc:
-                return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-            website, _ = Website.objects.get_or_create(
-                normalized_domain=norm.normalized_domain,
-                defaults={'domain': norm.domain, 'original_url': f'{norm.scheme}://{norm.domain}/'},
+        try:
+            website, _, _ = resolve_target_website_and_path(
+                website_id=request.data.get('website_id'),
+                raw_url=request.data.get('url', ''),
             )
-        if not website:
-            return Response({'detail': 'website_id or url is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        except URLSecurityError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
         job = run_internal_crawl(website, max_pages=max_pages)
         return Response(CrawlJobSerializer(job).data, status=status.HTTP_201_CREATED)
@@ -55,25 +47,16 @@ class MobileAnalyzeView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
-        website_id = request.data.get('website_id')
-        raw_url = request.data.get('url', '')
-        website = Website.objects.filter(pk=website_id).first() if website_id else None
-        if not raw_url and website:
-            raw_url = website.original_url
-
         try:
-            norm = normalize_user_url(raw_url, resolve_dns=True)
+            website, _, target_url = resolve_target_website_and_path(
+                website_id=request.data.get('website_id'),
+                raw_url=request.data.get('url', ''),
+            )
         except URLSecurityError as exc:
             return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
-        if not website:
-            website, _ = Website.objects.get_or_create(
-                normalized_domain=norm.normalized_domain,
-                defaults={'domain': norm.domain, 'original_url': f'{norm.scheme}://{norm.domain}/'},
-            )
-
         try:
-            report = analyze_mobile_responsiveness(website, norm.normalized_url)
+            report = analyze_mobile_responsiveness(website, target_url)
             return Response(MobileCheckReportSerializer(report, context={'request': request}).data, status=status.HTTP_201_CREATED)
         except Exception as exc:
             return Response({'detail': f'Mobile analysis failed: {str(exc)[:180]}'}, status=status.HTTP_502_BAD_GATEWAY)

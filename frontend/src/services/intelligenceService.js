@@ -1,4 +1,5 @@
 import api from './api';
+import { downloadBlob } from '../utils/formatUtils';
 
 export const intelligenceService = {
   async getSummary(websiteId) {
@@ -86,14 +87,6 @@ export const intelligenceService = {
       { website_id: websiteId, format },
       { responseType: 'blob' }
     );
-    const blob = new Blob([res.data]);
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `webtrace_${domain}.${format}`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(url);
+    downloadBlob(res.data, `webtrace_${domain}.${format}`);
   },
 };

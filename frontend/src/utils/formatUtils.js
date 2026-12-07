@@ -45,3 +45,15 @@ export function formatNumber(num) {
   if (num === null || num === undefined) return '0';
   return Number(num).toLocaleString();
 }
+
+export function downloadBlob(data, filename) {
+  const blob = new Blob([data]);
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
+}

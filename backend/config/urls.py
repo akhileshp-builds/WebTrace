@@ -22,6 +22,7 @@ urlpatterns = [
     path('api/technology/', include('technology.urls')),
     path('api/accessibility/', include('accessibility.urls')),
     path('api/crawler/', include('crawler.urls')),
+    path('api/content/', include('content_intelligence.urls')),
     path('api/monitoring/', include('monitoring.urls')),
     path('api/comparisons/', include('comparisons.urls')),
     path('api/reports/', include('reports.urls')),

@@ -263,3 +263,42 @@ def search_and_sync_website(raw_url: str, user=None) -> Dict[str, Any]:
         'provider_statuses': archive_info['provider_statuses'],
         'external_links': archive_info['external_links'],
     }
+
+
+def resolve_target_website_and_path(website_id=None, page_id=None, raw_url=''):
+    """
+    Shared helper to resolve (Website, TrackedPath, normalized_url) from any combination
+    of website_id, page_id, or raw_url with SSRF validation.
+    """
+    website = Website.objects.filter(pk=website_id).first() if website_id else None
+    tracked_path = TrackedPath.objects.select_related('website').filter(pk=page_id).first() if page_id else None
+
+    if tracked_path and not website:
+        website = tracked_path.website
+    if not raw_url and tracked_path:
+        raw_url = tracked_path.normalized_url
+    elif not raw_url and website:
+        raw_url = website.original_url
+
+    norm = normalize_user_url(raw_url, resolve_dns=True)
+
+    if not website:
+        website, _ = Website.objects.get_or_create(
+            normalized_domain=norm.normalized_domain,
+            defaults={
+                'domain': norm.domain,
+                'original_url': f'{norm.scheme}://{norm.domain}/',
+                'favicon_url': f'{norm.scheme}://{norm.domain}/favicon.ico',
+            },
+        )
+    if not tracked_path:
+        tracked_path, _ = TrackedPath.objects.get_or_create(
+            website=website,
+            path=norm.path[:1500],
+            defaults={
+                'normalized_url': norm.normalized_url[:2048],
+                'is_homepage': norm.is_homepage,
+            },
+        )
+
+    return website, tracked_path, norm.normalized_url

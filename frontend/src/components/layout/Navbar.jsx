@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
+  FileSearch,
   GitCompare,
   Globe,
   LayoutDashboard,
@@ -22,6 +23,7 @@ export default function Navbar() {
 
   const navItems = [
     { to: '/', label: 'Explore', icon: Globe },
+    { to: '/content', label: 'Content Intelligence', icon: FileSearch },
     { to: '/compare', label: 'Compare', icon: GitCompare },
     { to: '/monitoring', label: 'Monitoring', icon: Activity },
     ...(user ? [{ to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard }] : []),
@@ -55,11 +57,10 @@ export default function Navbar() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-sm font-medium transition-colors ${
-                  active
-                    ? 'bg-[rgba(255,85,0,0.12)] text-white border border-[rgba(255,85,0,0.3)]'
-                    : 'text-[#A1A1AA] hover:text-white hover:bg-[#1A1A1E] border border-transparent'
-                }`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-sm font-medium transition-colors ${active
+                  ? 'bg-[rgba(255,85,0,0.12)] text-white border border-[rgba(255,85,0,0.3)]'
+                  : 'text-[#A1A1AA] hover:text-white hover:bg-[#1A1A1E] border border-transparent'
+                  }`}
               >
                 <Icon className={`w-4 h-4 ${active ? 'text-[#FF5500]' : ''}`} />
                 <span>{item.label}</span>

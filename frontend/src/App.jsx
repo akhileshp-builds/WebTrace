@@ -18,6 +18,12 @@ import SavedSnapshots from './pages/SavedSnapshots';
 import ReportsPage from './pages/ReportsPage';
 import SettingsPage from './pages/SettingsPage';
 import NotFoundPage from './pages/NotFoundPage';
+import ContentIntelligence from './pages/ContentIntelligence';
+import DuplicateContent from './pages/DuplicateContent';
+import PlagiarismChecker from './pages/PlagiarismChecker';
+import KeywordIntelligence from './pages/KeywordIntelligence';
+import ContentQualityAudit from './pages/ContentQualityAudit';
+import ContentEvolution from './pages/ContentEvolution';
 
 export default function App() {
   return (
@@ -34,6 +40,12 @@ export default function App() {
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />
                   <Route path="/explore/:websiteId" element={<SiteExplorer />} />
+                  <Route path="/content" element={<ContentIntelligence />} />
+                  <Route path="/content/duplicates" element={<DuplicateContent />} />
+                  <Route path="/content/plagiarism" element={<PlagiarismChecker />} />
+                  <Route path="/content/keywords" element={<KeywordIntelligence />} />
+                  <Route path="/content/quality" element={<ContentQualityAudit />} />
+                  <Route path="/content/evolution" element={<ContentEvolution />} />
                   <Route path="/snapshots/:id" element={<SnapshotViewer />} />
                   <Route path="/compare" element={<ComparePage />} />
                   <Route path="/monitoring" element={<MonitoringDashboard />} />
