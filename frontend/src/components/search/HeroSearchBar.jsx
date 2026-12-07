@@ -15,6 +15,7 @@ const EXAMPLE_SITES = [
 
 export default function HeroSearchBar({ compact = false, initialValue = '' }) {
   const [input, setInput] = useState(initialValue);
+  const [scanMode, setScanMode] = useState('quick');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [recentSearches, setRecentSearches] = useState([]);
@@ -46,16 +47,22 @@ export default function HeroSearchBar({ compact = false, initialValue = '' }) {
       const websiteId = res.website?.id;
       const pageId = res.selected_path?.id;
       if (websiteId) {
-        navigate(`/explore/${websiteId}${pageId ? `?page=${pageId}` : ''}`, {
-          state: { initialSearchResult: res },
-        });
+        navigate(
+          `/explore/${websiteId}?${pageId ? `page=${pageId}&` : ''}mode=${scanMode}`,
+          { state: { initialSearchResult: res, scanMode } }
+        );
       }
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        err.response?.data?.detail ||
-        'Unable to search that URL right now. Please verify the domain and try again.'
-      );
+      const apiMsg = err.response?.data?.message || err.response?.data?.detail;
+      if (apiMsg) {
+        setError(apiMsg);
+      } else if (err.code === 'ECONNABORTED') {
+        setError('Archive search timed out. Please try again.');
+      } else if (!err.response || err.response.status >= 500) {
+        setError('Cannot reach WebTrace backend API (127.0.0.1:8000). Ensure the Django server is running.');
+      } else {
+        setError('Unable to search that URL right now. Please verify the domain and try again.');
+      }
     } finally {
       setLoading(false);
       submittingRef.current = false;
@@ -80,7 +87,7 @@ export default function HeroSearchBar({ compact = false, initialValue = '' }) {
                 setInput(e.target.value);
                 if (error) setError('');
               }}
-              placeholder="Enter a website URL (e.g. apple.com or apple.com/pricing)"
+              placeholder="Enter any website URL (e.g. apple.com)"
               aria-label="Website URL"
               disabled={loading}
               className="w-full bg-transparent text-white placeholder-[#63636E] text-sm sm:text-base py-2.5 focus:outline-none"
@@ -94,17 +101,39 @@ export default function HeroSearchBar({ compact = false, initialValue = '' }) {
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Exploring Archives...</span>
+                <span>Analyzing...</span>
               </>
             ) : (
               <>
-                <span>Explore History</span>
+                <span>Analyze Website</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
           </button>
         </div>
       </form>
+
+      {!compact && (
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          {[
+            { id: 'quick', label: 'Quick Website Overview' },
+            { id: 'complete', label: 'Complete Website Intelligence Report' },
+          ].map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setScanMode(m.id)}
+              className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
+                scanMode === m.id
+                  ? 'bg-[rgba(255,85,0,0.12)] border-[rgba(255,85,0,0.35)] text-white'
+                  : 'bg-[#121215] border-[#242429] text-[#A1A1AA] hover:text-white'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {error && (
         <p className="mt-2.5 text-xs sm:text-sm text-[#FF5500] text-left px-2">{error}</p>

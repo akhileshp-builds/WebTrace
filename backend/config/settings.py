@@ -31,8 +31,14 @@ INSTALLED_APPS = [
     'websites',
     'archives',
     'snapshots',
+    'performance',
+    'seo',
+    'technology',
+    'accessibility',
+    'crawler',
     'monitoring',
     'comparisons',
+    'reports',
     'notifications',
     'analytics',
 ]
@@ -147,9 +153,11 @@ CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TIMEZONE = 'UTC'
 
-# External AI & Capture settings
+# External AI, Performance & Capture settings
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
 GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-2.5-flash')
+PAGESPEED_API_KEY = os.getenv('PAGESPEED_API_KEY', '')
+CRUX_API_KEY = os.getenv('CRUX_API_KEY', '') or PAGESPEED_API_KEY
 PLAYWRIGHT_TIMEOUT_MS = int(os.getenv('PLAYWRIGHT_TIMEOUT_MS', '25000'))
 MAX_FETCH_SIZE_BYTES = int(os.getenv('MAX_FETCH_SIZE_BYTES', str(5 * 1024 * 1024)))
 

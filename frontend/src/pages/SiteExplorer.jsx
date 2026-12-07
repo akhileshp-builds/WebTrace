@@ -1,22 +1,30 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
+  Accessibility,
   Activity,
   BarChart3,
   Camera,
   Clock,
   Compass,
+  Cpu,
   ExternalLink,
   FileText,
+  Gauge,
   GitCompare,
   Globe,
   Heart,
+  Lock,
+  Network,
   RefreshCw,
+  Search,
+  Sparkles,
 } from 'lucide-react';
 import { useWebsiteHistory } from '../hooks/useWebsiteHistory';
 import { useSnapshots } from '../hooks/useSnapshots';
 import { analyticsService } from '../services/analyticsService';
 import { comparisonService } from '../services/comparisonService';
+import { intelligenceService } from '../services/intelligenceService';
 import { websiteService } from '../services/websiteService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -36,6 +44,14 @@ import InteractiveCalendar from '../components/calendar/InteractiveCalendar';
 import SnapshotList from '../components/history/SnapshotList';
 import EvolutionCharts from '../components/dashboard/EvolutionCharts';
 import MonitoringModal from '../components/monitoring/MonitoringModal';
+import ScoreCard from '../components/intelligence/ScoreCard';
+import PerformancePanel from '../components/intelligence/PerformancePanel';
+import SEOPanel from '../components/intelligence/SEOPanel';
+import SecurityPanel from '../components/intelligence/SecurityPanel';
+import TechnologyPanel from '../components/intelligence/TechnologyPanel';
+import AccessibilityPanel from '../components/intelligence/AccessibilityPanel';
+import CrawlerMobilePanel from '../components/intelligence/CrawlerMobilePanel';
+import AIIntelligencePanel from '../components/intelligence/AIIntelligencePanel';
 
 export default function SiteExplorer() {
   const { websiteId } = useParams();
@@ -65,13 +81,26 @@ export default function SiteExplorer() {
 
   const { capturing, captureNow } = useSnapshots();
 
-  const [activeTab, setActiveTab] = useState('history');
+  const [activeTab, setActiveTab] = useState('overview');
   const [selectedYear, setSelectedYear] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
   const [compareSelection, setCompareSelection] = useState([]);
   const [analytics, setAnalytics] = useState(null);
   const [changelogs, setChangelogs] = useState([]);
   const [monitorModalOpen, setMonitorModalOpen] = useState(false);
+
+  const [intelSummary, setIntelSummary] = useState(null);
+  const [perfReport, setPerfReport] = useState(null);
+  const [seoReport, setSeoReport] = useState(null);
+  const [secReport, setSecReport] = useState(null);
+  const [techProfile, setTechProfile] = useState(null);
+  const [accReport, setAccReport] = useState(null);
+  const [crawlJob, setCrawlJob] = useState(null);
+  const [mobileReport, setMobileReport] = useState(null);
+  const [aiIntelReport, setAiIntelReport] = useState(null);
+
+  const [busyAudit, setBusyAudit] = useState({});
+  const setAuditBusy = (key, val) => setBusyAudit((prev) => ({ ...prev, [key]: val }));
 
   const initialPageId = searchParams.get('page');
 
@@ -83,11 +112,31 @@ export default function SiteExplorer() {
 
   useEffect(() => {
     if (!websiteId) return;
+    intelligenceService.getSummary(websiteId).then(setIntelSummary).catch(() => {});
     if (activeTab === 'overview') {
       analyticsService
         .getWebsiteAnalytics(websiteId, selectedPage?.id)
         .then(setAnalytics)
         .catch(() => {});
+    }
+    if (activeTab === 'performance' && !perfReport) {
+      intelligenceService.getLatestPerformance(websiteId, selectedPage?.id).then((d) => d.report && setPerfReport(d.report)).catch(() => {});
+    }
+    if (activeTab === 'seo' && !seoReport) {
+      intelligenceService.getLatestSEO(websiteId, selectedPage?.id).then((d) => d.report && setSeoReport(d.report)).catch(() => {});
+    }
+    if (activeTab === 'security' && !secReport) {
+      intelligenceService.getLatestSecurity(websiteId).then((d) => d.report && setSecReport(d.report)).catch(() => {});
+    }
+    if (activeTab === 'technology' && !techProfile) {
+      intelligenceService.getLatestTechnology(websiteId).then((d) => d.profile && setTechProfile(d.profile)).catch(() => {});
+    }
+    if (activeTab === 'accessibility' && !accReport) {
+      intelligenceService.getLatestAccessibility(websiteId, selectedPage?.id).then((d) => d.report && setAccReport(d.report)).catch(() => {});
+    }
+    if (activeTab === 'crawler' && !crawlJob) {
+      intelligenceService.getLatestCrawl(websiteId).then((d) => d.job && setCrawlJob(d.job)).catch(() => {});
+      intelligenceService.getLatestMobile(websiteId).then((d) => d.report && setMobileReport(d.report)).catch(() => {});
     }
     if (activeTab === 'reports') {
       comparisonService
@@ -316,12 +365,19 @@ export default function SiteExplorer() {
         activeTab={activeTab}
         onChange={setActiveTab}
         tabs={[
-          { id: 'history', label: 'History & Calendar', icon: Clock, count: snapshots.length },
+          { id: 'overview', label: 'Overview', icon: BarChart3 },
+          { id: 'history', label: 'History', icon: Clock, count: snapshots.length },
           { id: 'pages', label: 'Inner Pages', icon: Compass, count: pages.length },
-          { id: 'overview', label: 'Evolution Analytics', icon: BarChart3 },
+          { id: 'performance', label: 'Performance', icon: Gauge },
+          { id: 'seo', label: 'SEO & GEO', icon: Search },
+          { id: 'security', label: 'Security', icon: Lock },
+          { id: 'technology', label: 'Tech Stack', icon: Cpu },
+          { id: 'accessibility', label: 'Accessibility', icon: Accessibility },
+          { id: 'crawler', label: 'Crawler & Mobile', icon: Network },
+          { id: 'ai', label: 'AI Insights', icon: Sparkles },
           { id: 'compare', label: 'Compare', icon: GitCompare },
           { id: 'monitoring', label: 'Monitoring', icon: Activity },
-          { id: 'reports', label: 'Change Reports', icon: FileText },
+          { id: 'reports', label: 'ChangeLogs', icon: FileText },
         ]}
       />
 
@@ -454,7 +510,200 @@ export default function SiteExplorer() {
       )}
 
       {activeTab === 'overview' && (
-        <EvolutionCharts analytics={analytics} />
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            <ScoreCard
+              title="Performance"
+              score={intelSummary?.scores?.performance}
+              source="PageSpeed / Lighthouse"
+              onClick={() => setActiveTab('performance')}
+            />
+            <ScoreCard
+              title="SEO"
+              score={intelSummary?.scores?.seo}
+              source="On-Page & Technical"
+              onClick={() => setActiveTab('seo')}
+            />
+            <ScoreCard
+              title="GEO / AEO"
+              score={intelSummary?.scores?.geo_aeo}
+              source="AI Search Readiness"
+              onClick={() => setActiveTab('seo')}
+            />
+            <ScoreCard
+              title="Accessibility"
+              score={intelSummary?.scores?.accessibility}
+              source="DOM WCAG Checks"
+              onClick={() => setActiveTab('accessibility')}
+            />
+            <ScoreCard
+              title="Security"
+              score={intelSummary?.scores?.security}
+              source="Headers, TLS & DNS"
+              onClick={() => setActiveTab('security')}
+            />
+          </div>
+          <EvolutionCharts analytics={analytics} />
+        </div>
+      )}
+
+      {activeTab === 'performance' && (
+        <PerformancePanel
+          report={perfReport}
+          loading={!!busyAudit.perf}
+          onRun={async () => {
+            setAuditBusy('perf', true);
+            try {
+              const r = await intelligenceService.analyzePerformance({ website_id: website.id, page_id: selectedPage?.id });
+              setPerfReport(r);
+              intelligenceService.getSummary(website.id).then(setIntelSummary).catch(() => {});
+              addToast('Performance audit complete.', 'success');
+            } catch {
+              addToast('Performance audit failed.', 'error');
+            } finally {
+              setAuditBusy('perf', false);
+            }
+          }}
+        />
+      )}
+
+      {activeTab === 'seo' && (
+        <SEOPanel
+          report={seoReport}
+          loading={!!busyAudit.seo}
+          onRun={async () => {
+            setAuditBusy('seo', true);
+            try {
+              const r = await intelligenceService.analyzeSEO({ website_id: website.id, page_id: selectedPage?.id });
+              setSeoReport(r);
+              intelligenceService.getSummary(website.id).then(setIntelSummary).catch(() => {});
+              addToast('SEO & GEO audit complete.', 'success');
+            } catch {
+              addToast('SEO audit failed.', 'error');
+            } finally {
+              setAuditBusy('seo', false);
+            }
+          }}
+        />
+      )}
+
+      {activeTab === 'security' && (
+        <SecurityPanel
+          report={secReport}
+          loading={!!busyAudit.sec}
+          onRun={async () => {
+            setAuditBusy('sec', true);
+            try {
+              const r = await intelligenceService.analyzeSecurity({ website_id: website.id });
+              setSecReport(r);
+              intelligenceService.getSummary(website.id).then(setIntelSummary).catch(() => {});
+              addToast('Security configuration scan complete.', 'success');
+            } catch {
+              addToast('Security scan failed.', 'error');
+            } finally {
+              setAuditBusy('sec', false);
+            }
+          }}
+        />
+      )}
+
+      {activeTab === 'technology' && (
+        <TechnologyPanel
+          profile={techProfile}
+          loading={!!busyAudit.tech}
+          onRun={async () => {
+            setAuditBusy('tech', true);
+            try {
+              const p = await intelligenceService.detectTechnology({ website_id: website.id });
+              setTechProfile(p);
+              addToast('Technology & DNS detection complete.', 'success');
+            } catch {
+              addToast('Technology detection failed.', 'error');
+            } finally {
+              setAuditBusy('tech', false);
+            }
+          }}
+        />
+      )}
+
+      {activeTab === 'accessibility' && (
+        <AccessibilityPanel
+          report={accReport}
+          loading={!!busyAudit.acc}
+          onRun={async () => {
+            setAuditBusy('acc', true);
+            try {
+              const r = await intelligenceService.analyzeAccessibility({ website_id: website.id, page_id: selectedPage?.id });
+              setAccReport(r);
+              intelligenceService.getSummary(website.id).then(setIntelSummary).catch(() => {});
+              addToast('Accessibility scan complete.', 'success');
+            } catch {
+              addToast('Accessibility scan failed.', 'error');
+            } finally {
+              setAuditBusy('acc', false);
+            }
+          }}
+        />
+      )}
+
+      {activeTab === 'crawler' && (
+        <CrawlerMobilePanel
+          crawlJob={crawlJob}
+          mobileReport={mobileReport}
+          crawling={!!busyAudit.crawl}
+          checkingMobile={!!busyAudit.mobile}
+          onStartCrawl={async () => {
+            setAuditBusy('crawl', true);
+            try {
+              const j = await intelligenceService.startCrawl({ website_id: website.id, max_pages: 12 });
+              setCrawlJob(j);
+              addToast(`Crawled ${j.pages_crawled} pages.`, 'success');
+            } catch {
+              addToast('Site crawl failed.', 'error');
+            } finally {
+              setAuditBusy('crawl', false);
+            }
+          }}
+          onCheckMobile={async () => {
+            setAuditBusy('mobile', true);
+            try {
+              const m = await intelligenceService.analyzeMobile({ website_id: website.id });
+              setMobileReport(m);
+              addToast('Mobile responsiveness check complete.', 'success');
+            } catch {
+              addToast('Mobile check failed.', 'error');
+            } finally {
+              setAuditBusy('mobile', false);
+            }
+          }}
+        />
+      )}
+
+      {activeTab === 'ai' && (
+        <AIIntelligencePanel
+          aiReport={aiIntelReport}
+          generating={!!busyAudit.ai}
+          onGenerate={async () => {
+            setAuditBusy('ai', true);
+            try {
+              const r = await intelligenceService.generateAIReport(website.id);
+              setAiIntelReport(r);
+              addToast('AI Website Intelligence report generated.', 'success');
+            } catch {
+              addToast('AI intelligence generation failed.', 'error');
+            } finally {
+              setAuditBusy('ai', false);
+            }
+          }}
+          onExport={async (fmt) => {
+            try {
+              await intelligenceService.exportReport(website.id, fmt, website.normalized_domain);
+              addToast(`Exported ${fmt.toUpperCase()} report.`, 'success');
+            } catch {
+              addToast('Report export failed.', 'error');
+            }
+          }}
+        />
       )}
 
       {activeTab === 'compare' && (
