@@ -15,8 +15,8 @@ Comprehensive technical documentation for the **WebTrace** backend (`backend/`),
 | **Primary Database** | PostgreSQL (`psycopg[binary]>=3.2`) | Relational persistence for websites, tracked paths, snapshots, comparisons, monitoring, and notifications |
 | **Task Queue & Scheduler** | Celery (`>=5.4`) + Redis (`>=5.0`) + `django-celery-beat` (`>=2.7`) | Asynchronous monitoring checks and 1-minute Celery Beat dispatcher (`dispatch_due_monitors`) |
 | **Headless Browser** | Playwright for Python (`>=1.48`, Chromium) | Full-page PNG screenshot capture, DOM rendering, and route-guarded egress |
-| **HTML & Image Processing** | `beautifulsoup4`, `lxml`, `Pillow` | DOM/text/metadata extraction and pixel-level visual diffing (`ImageChops`) |
-| **AI Analysis** | Google GenAI SDK (`google-genai>=1.0`, `gemini-2.5-flash`) | Grounded before/after evolution reports (`generate_gemini_change_report`) |
+| **HTML, Image & PDF Processing** | `beautifulsoup4`, `lxml`, `Pillow`, `reportlab` | DOM/text/metadata extraction, pixel-level visual diffing (`ImageChops`), and PDF report generation |
+| **AI & Performance APIs** | `google-genai` (`gemini-2.5-flash`), Google PageSpeed Insights v5, CrUX API | Grounded intelligence reports, Lighthouse Lab Data, and real-user Field Data |
 | **External Archive APIs** | Wayback Machine CDX, Arquivo.pt `textsearch`, Common Crawl Index & S3 WARC | Multi-source historical discovery and WARC byte-range HTML previews |
 
 ---
@@ -89,6 +89,12 @@ backend/
 │   ├── services.py
 │   ├── urls.py
 │   └── views.py
+├── performance/               # PageSpeed v5, CrUX Field Data, Playwright Network Waterfall
+├── seo/                       # On-page/Technical SEO, JSON-LD, GEO/AEO readiness
+├── technology/                # Tech stack detection, DNS (dns.google), RDAP & TLS
+├── accessibility/             # Automated DOM WCAG checks
+├── crawler/                   # robots.txt-respecting crawler & Desktop/Mobile Playwright checks
+├── reports/                   # Unified intelligence aggregation, Gemini AI reports, PDF/JSON/CSV export
 ├── monitoring/
 │   ├── __init__.py
 │   ├── apps.py
@@ -135,7 +141,8 @@ backend/
 - **`archives/services/archive_service.py`**: `query_all_archive_providers` (3-worker thread pool with isolated per-provider error handling), `get_external_archive_links` (`archive.today`, `archive.ph`), and `persist_archive_snapshots`.
 - **`snapshots/models.py`**: `Snapshot` and `SavedSnapshot` models.
 - **`snapshots/capture_service.py`**: `capture_page_snapshot` (Playwright Chromium capture with `page.route` SSRF guard and HTTP fallback), `extract_html_intelligence`, and `check_live_url_metadata`.
-- **`snapshots/views.py`**: Snapshot detail, metadata, viewer navigation (prev/next), CSP-sandboxed HTML serving (`SnapshotHtmlContentView`), and saved snapshot toggling.
+- **`snapshots/views.py`**: Snapshot detail, metadata, viewer navigation (prev/next), CSP-sandboxed HTML serving (`SnapshotHtmlContentView`), same-origin sanitized archive replay proxy (`SnapshotReplayView` with `loading="lazy"` image injection and `9s` upstream timeout), and saved snapshot toggling.
+- **`performance/`, `seo/`, `technology/`, `accessibility/`, `crawler/`, `reports/`**: Full Website Intelligence suite providing `PerformanceReport`, `SEOReport` (including GEO/AEO), `TechnologyProfile` (with DNS/RDAP/TLS), `SecurityReport`, `AccessibilityReport`, `CrawlJob`, `MobileCheckReport`, and `IntelligenceReport` (with ReportLab PDF, JSON, and CSV export).
 - **`comparisons/models.py`**: `Comparison` and `ChangeLog` models.
 - **`comparisons/services.py`**: `compute_snapshot_diff` (textual `difflib`, DOM/heading/nav/link/image deltas, and Pillow `ImageChops` pixel diff).
 - **`comparisons/gemini_service.py`**: `generate_gemini_change_report` calling Gemini API server-side with strict grounding prompts.
@@ -287,6 +294,7 @@ All models use PostgreSQL (`django.db.backends.postgresql`). Large binary/HTML a
 | `GET` | `/api/snapshots/{id}/metadata/` | Lightweight status & `page_metadata` | `SnapshotMetadataView` |
 | `GET` | `/api/snapshots/{id}/viewer/` | Snapshot details + `previous_snapshot_id` & `next_snapshot_id` | `SnapshotViewerView` |
 | `GET` | `/api/snapshots/{id}/html/` | Serves stored HTML with strict sandbox CSP header | `SnapshotHtmlContentView` |
+| `GET` | `/api/snapshots/{id}/replay/` | Same-origin sanitized archive replay proxy (strips scripts/redirects, lazy-loads images) | `SnapshotReplayView` |
 | `GET` | `/api/snapshots/saved/` | Authenticated user's saved snapshots | `SavedSnapshotListView` |
 | `POST` | `/api/snapshots/{id}/save/` | Toggle `SavedSnapshot` | `ToggleSaveSnapshotView` |
 
@@ -297,6 +305,15 @@ All models use PostgreSQL (`django.db.backends.postgresql`). Large binary/HTML a
 | `GET/PATCH/DELETE` | `/api/comparisons/{id}/` | Retrieve, mark saved, or delete comparison | `ComparisonDetailView` |
 | `POST` | `/api/comparisons/{id}/analyze/` | Runs Gemini AI analysis → updates `generated_report` | `ComparisonAnalyzeView` → `generate_gemini_change_report` |
 | `GET` | `/api/comparisons/changelogs/` | List `ChangeLog` entries (`?website_id=`, `?page_id=`) | `ChangeLogListView` |
+
+### Website Intelligence, Audits & Exports
+- **Performance (`/api/performance/`)**: `POST /analyze/`, `GET /latest/`, `GET /{id}/` (`PerformanceReport`).
+- **SEO & GEO (`/api/seo/`)**: `POST /analyze/`, `GET /latest/`, `GET /{id}/` (`SEOReport`).
+- **Security (`/api/security/`)**: `POST /analyze/`, `GET /latest/` (`SecurityReport`).
+- **Technology & DNS (`/api/technology/`)**: `POST /detect/`, `GET /latest/` (`TechnologyProfile`).
+- **Accessibility (`/api/accessibility/`)**: `POST /analyze/`, `GET /latest/` (`AccessibilityReport`).
+- **Crawler & Mobile (`/api/crawler/`)**: `POST /start/`, `GET /latest/`, `GET /{id}/`, `POST /mobile-analyze/`, `GET /mobile-latest/`.
+- **AI & Reports (`/api/reports/`, `/api/ai/`)**: `GET /api/reports/`, `GET /api/reports/intelligence/`, `POST /api/reports/export/` (`pdf|json|csv`), `POST /api/ai/analyze/`.
 
 ### Monitoring, Notifications & Analytics
 - **`/api/monitoring/`**: `GET/POST /`, `GET /summary/`, `GET/PATCH/DELETE /{id}/`, `POST /{id}/run-now/` (`run_monitoring_check`).
@@ -357,6 +374,7 @@ All models use PostgreSQL (`django.db.backends.postgresql`). Large binary/HTML a
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | PostgreSQL connection credentials |
 | `REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | Redis and Celery broker/backend URLs |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Server-side Gemini API key and model (`gemini-2.5-flash`) |
+| `PAGESPEED_API_KEY`, `CRUX_API_KEY` | Server-side Google PageSpeed Insights v5 and Chrome UX Report API keys |
 | `STORAGE_BACKEND`, `MEDIA_ROOT`, `MEDIA_URL`, `AWS_*` | Local or S3-compatible media storage configuration |
 | `CORS_ALLOWED_ORIGINS` | Allowed frontend origins (`http://localhost:5173`) |
 | `PLAYWRIGHT_TIMEOUT_MS`, `MAX_FETCH_SIZE_BYTES` | Capture navigation timeout and HTTP fetch size cap |

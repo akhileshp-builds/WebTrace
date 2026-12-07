@@ -56,8 +56,18 @@ frontend/
     │   ├── history/
     │   │   ├── InnerPageExplorer.jsx
     │   │   ├── ProviderStatusBar.jsx
+    │   │   ├── SandboxedIframePreview.jsx
     │   │   ├── SnapshotList.jsx
     │   │   └── TimelineBar.jsx
+    │   ├── intelligence/
+    │   │   ├── AIIntelligencePanel.jsx
+    │   │   ├── AccessibilityPanel.jsx
+    │   │   ├── CrawlerMobilePanel.jsx
+    │   │   ├── PerformancePanel.jsx
+    │   │   ├── SEOPanel.jsx
+    │   │   ├── ScoreCard.jsx
+    │   │   ├── SecurityPanel.jsx
+    │   │   └── TechnologyPanel.jsx
     │   ├── layout/
     │   │   ├── DashboardLayout.jsx
     │   │   ├── Footer.jsx
@@ -94,6 +104,7 @@ frontend/
     │   ├── archiveService.js
     │   ├── authService.js
     │   ├── comparisonService.js
+    │   ├── intelligenceService.js
     │   ├── monitoringService.js
     │   ├── notificationService.js
     │   ├── snapshotService.js
@@ -116,8 +127,8 @@ frontend/
 
 #### Pages (`src/pages/`)
 - **`HomePage.jsx`**: Landing page with hero heading (`"Every Website Has a Story."`), `HeroSearchBar`, 3-step *How WebTrace Works* cards, and 6-card *Feature Overview* grid.
-- **`SiteExplorer.jsx`**: Website dashboard (`/explore/:websiteId`) displaying domain overview metrics (separating external archives vs. WebTrace captures), `ProviderStatusBar`, `Tabs` (`History & Calendar`, `Inner Pages`, `Evolution Analytics`, `Compare`, `Monitoring`, `Change Reports`), sticky comparison bar, and `MonitoringModal`.
-- **`SnapshotViewer.jsx`**: Dedicated viewer (`/snapshots/:id`) with `Desktop`/`Tablet`/`Mobile` viewport switcher, prev/next snapshot navigation, Common Crawl WARC preview trigger, full-page screenshot display, and sandboxed `<iframe>` rendering.
+- **`SiteExplorer.jsx`**: Website dashboard (`/explore/:websiteId`) hydrating immediately from router state (`hydrateFromSearchResult`) and organizing `Overview` (category `ScoreCard`s + `EvolutionCharts`), `History`, `Inner Pages`, `Performance`, `SEO & GEO`, `Security`, `Tech Stack`, `Accessibility`, `Crawler & Mobile`, `AI Insights`, `Compare`, `Monitoring`, and `ChangeLogs`.
+- **`SnapshotViewer.jsx`**: Dedicated viewer (`/snapshots/:id`) with `Desktop`/`Tablet`/`Mobile` viewport switcher, **Visual Replay / Fast Text & Metadata** toggle, prev/next snapshot navigation, Common Crawl WARC preview trigger, full-page screenshot display, and `SandboxedIframePreview` backed by `/api/snapshots/<id>/replay/`.
 - **`ComparePage.jsx`**: Comparison studio (`/compare`) supporting URL query params (`?a=&b=`) or website/snapshot pickers, three modes (`side_by_side`, `slider`, `diff`), Gemini AI report generation, and saving comparisons.
 - **`MonitoringDashboard.jsx`**: Continuous tracking dashboard (`/monitoring`) with summary cards, active monitor controls (frequency selector, `Check Now`, `Pause`/`Resume`, `Delete`), recent `ChangeLog` feed, and `CompetitorGroup` creation.
 - **`UserDashboard.jsx`**: Authenticated overview (`/dashboard`) with Recharts `AreaChart` capture activity, tracked/favorite websites, and recent searches inside `DashboardLayout`.
@@ -134,6 +145,8 @@ frontend/
 - **`common/`**: Reusable primitives (`Button.jsx`, `Badge.jsx`, `Card.jsx`, `Modal.jsx`, `Tabs.jsx`, `Skeleton.jsx`, `EmptyState.jsx`, `ErrorState.jsx`, `SpiderNetBackground.jsx`).
 - **`search/HeroSearchBar.jsx`**: URL validation, duplicate-submit guard, loading state, example sites, and recent searches.
 - **`history/ProviderStatusBar.jsx`**: Per-provider status pills (`ok`/`Unavailable`, record counts) and `archive.today` / `archive.ph` external links.
+- **`history/SandboxedIframePreview.jsx`**: Wraps `<iframe sandbox="" />` with a `#0B0D10` / `#13161C` + `#FF5500` animated radar/shimmer preloader, cycling status messages, `20000ms` timeout detection, and fallback card with **Retry Preview** / **Open Original Snapshot**.
+- **`intelligence/*` (`ScoreCard.jsx`, `PerformancePanel.jsx`, `SEOPanel.jsx`, `SecurityPanel.jsx`, `TechnologyPanel.jsx`, `AccessibilityPanel.jsx`, `CrawlerMobilePanel.jsx`, `AIIntelligencePanel.jsx`)**: Modular panels for PageSpeed/CrUX/Waterfall, SEO/GEO, Security headers/TLS/DNS, Tech stack/RDAP, WCAG DOM checks, site crawler/mobile responsiveness, and Gemini AI + PDF/JSON/CSV exports.
 - **`history/InnerPageExplorer.jsx`**: Hierarchical path-segment tree with route search, filter chips (`All Pages`, `With Archives`, `No Archives Yet`, `Monitored`), discovery source labels, and `Discover Inner Pages` button.
 - **`history/TimelineBar.jsx`**: Chronological year selector with capture counts and prev/next year buttons.
 - **`calendar/InteractiveCalendar.jsx`**: Month/year dropdowns, 7-column date grid, provider-colored dot indicators, capture counts per day, and date selection.

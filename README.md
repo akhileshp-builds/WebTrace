@@ -9,12 +9,14 @@ WebTrace is a full-stack website-history and change-intelligence platform built 
 ## Core Architecture
 
 - **Frontend (`frontend/`)**: React 18, JavaScript & JSX only, Vite, Tailwind CSS, Lucide React, Recharts, Framer Motion, React Router DOM, Axios.
-- **Backend (`backend/`)**: Python, Django 5, Django REST Framework, SimpleJWT, PostgreSQL, Playwright, Google GenAI SDK (`google-genai`), Celery + Redis + `django-celery-beat`.
-- **Multi-Source Archive Discovery**:
-  - Internet Archive Wayback Machine (CDX API)
-  - Arquivo.pt (`textsearch` versionHistory & siteSearch)
-  - Common Crawl (Index API + WARC range preview)
-  - External lookup links (`archive.today`, `archive.ph`)
+- **Backend (`backend/`)**: Python, Django 5, Django REST Framework, SimpleJWT, PostgreSQL, Playwright, ReportLab, Google GenAI SDK (`google-genai`), Celery + Redis + `django-celery-beat`.
+- **Website Intelligence Suite**:
+  - **Archives & History**: Wayback Machine CDX, Arquivo.pt, Common Crawl Index & WARC preview, same-origin sanitized replay proxy (`/api/snapshots/<id>/replay/`), and DB-cached fast search.
+  - **Performance & Core Web Vitals**: Google PageSpeed Insights v5 (Mobile/Desktop Lab Data), Chrome UX Report (CrUX Field Data), and Playwright Network Waterfall.
+  - **SEO & GEO/AEO**: On-page/technical SEO, JSON-LD structured data, `llms.txt`, and AI crawler readiness.
+  - **Security, Tech Stack & Infrastructure**: HTTP security headers, TLS certificates, cookies, SPF/DMARC/MX, DNS, RDAP, and technology detection.
+  - **Accessibility, Crawler & Mobile**: WCAG-referenced DOM checks, `robots.txt`-respecting internal crawler, and Playwright Desktop vs. Mobile responsiveness checks.
+  - **AI & Exports**: Grounded Gemini AI Website Intelligence reports and PDF/JSON/CSV exports.
 - **Security**: SSRF validation (`security/url_security_service.py`) blocking localhost, private IPv4/IPv6, link-local, cloud metadata IPs, embedded credentials, and unsafe redirects, plus sandboxed `<iframe>` snapshot rendering.
 
 ---
