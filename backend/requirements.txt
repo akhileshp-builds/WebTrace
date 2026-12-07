@@ -1,0 +1,16 @@
+Django>=5.1,<6.0
+djangorestframework>=3.15
+djangorestframework-simplejwt>=5.3
+django-cors-headers>=4.4
+psycopg[binary]>=3.2
+python-dotenv>=1.0
+celery>=5.4
+redis>=5.0
+django-celery-beat>=2.7
+playwright>=1.48
+requests>=2.32
+beautifulsoup4>=4.12
+lxml>=5.3
+Pillow>=10.4
+google-genai>=1.0
+whitenoise>=6.7
