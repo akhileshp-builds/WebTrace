@@ -4,6 +4,7 @@ from .views import (
     SnapshotDetailView,
     SnapshotHtmlContentView,
     SnapshotMetadataView,
+    SnapshotReplayView,
     SnapshotViewerView,
     ToggleSaveSnapshotView,
 )
@@ -14,5 +15,6 @@ urlpatterns = [
     path('<int:pk>/metadata/', SnapshotMetadataView.as_view(), name='snapshot-metadata'),
     path('<int:pk>/viewer/', SnapshotViewerView.as_view(), name='snapshot-viewer'),
     path('<int:pk>/html/', SnapshotHtmlContentView.as_view(), name='snapshot-html'),
+    path('<int:pk>/replay/', SnapshotReplayView.as_view(), name='snapshot-replay'),
     path('<int:pk>/save/', ToggleSaveSnapshotView.as_view(), name='snapshot-save'),
 ]

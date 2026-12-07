@@ -21,6 +21,7 @@ import { CardSkeleton } from '../components/common/Skeleton';
 import ErrorState from '../components/common/ErrorState';
 import { formatDateTime } from '../utils/dateUtils';
 import { getProviderMeta } from '../utils/formatUtils';
+import SandboxedIframePreview from '../components/history/SandboxedIframePreview';
 
 const VIEWPORTS = {
   desktop: { label: 'Desktop', width: '100%', icon: Monitor },
@@ -80,9 +81,11 @@ export default function SnapshotViewer() {
   const prov = getProviderMeta(snapshot.provider);
   const isWebTrace = snapshot.provider === 'webtrace';
   const isCommonCrawl = snapshot.provider === 'commoncrawl';
-  const iframeSrc = isWebTrace && snapshot.html_file_url
-    ? `/api/snapshots/${snapshot.id}/html/`
-    : snapshot.archived_url;
+  const iframeSrc =
+    (isWebTrace && snapshot.html_file_url) ||
+    (!isCommonCrawl && snapshot.archived_url)
+      ? `/api/snapshots/${snapshot.id}/replay/`
+      : null;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
@@ -231,20 +234,15 @@ export default function SnapshotViewer() {
                 <span className="text-xs font-medium text-[#A1A1AA]">
                   Sandboxed Snapshot Preview ({VIEWPORTS[viewport].label})
                 </span>
-                {snapshot.archived_url && (
-                  <span className="text-[11px] text-[#63636E]">
-                    Note: Some external archives block iframe embedding via X-Frame-Options. Use
-                    &ldquo;Open Original&rdquo; if blank.
-                  </span>
-                )}
+                <span className="text-[11px] text-[#63636E]">
+                  Served via WebTrace sanitized replay proxy • Scripts &amp; redirects disabled
+                </span>
               </div>
               <div className="flex justify-center bg-[#09090B] rounded-xl p-3 border border-[#242429] overflow-x-auto">
-                <iframe
-                  title="Sandboxed Snapshot Viewer"
-                  sandbox=""
+                <SandboxedIframePreview
                   src={iframeSrc}
-                  style={{ width: VIEWPORTS[viewport].width, maxWidth: '100%' }}
-                  className="h-[620px] bg-white rounded-lg border border-[#242429] transition-all duration-200"
+                  viewportWidth={VIEWPORTS[viewport].width}
+                  originalArchiveUrl={snapshot.archived_url || iframeSrc}
                 />
               </div>
             </Card>

@@ -47,3 +47,25 @@
   background-image: radial-gradient(#1F1F24 1px, transparent 1px);
   background-size: 24px 24px;
 }
+
+@keyframes wt-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.wt-shimmer-bar {
+  position: relative;
+  overflow: hidden;
+}
+
+.wt-shimmer-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 85, 0, 0.14), rgba(255, 255, 255, 0.08), transparent);
+  animation: wt-shimmer 1.8s infinite;
+}

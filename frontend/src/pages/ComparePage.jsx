@@ -250,9 +250,9 @@ export default function ComparePage() {
                 if (!snap) return null;
                 const prov = getProviderMeta(snap.provider);
                 const iframeSrc =
-                  snap.provider === 'webtrace' && snap.html_file_url
-                    ? `/api/snapshots/${snap.id}/html/`
-                    : snap.archived_url;
+                  (snap.provider === 'webtrace' && snap.html_file_url) || snap.archived_url
+                    ? `/api/snapshots/${snap.id}/replay/`
+                    : null;
                 return (
                   <Card key={snap.id} className="p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
