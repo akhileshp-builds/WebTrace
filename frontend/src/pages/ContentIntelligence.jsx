@@ -136,7 +136,7 @@ export default function ContentIntelligence({ initialSection = 'overview' }) {
     try {
       const payload = {
         analysis_type: analysisType,
-        max_pages: 10,
+        max_pages: 6,
         run_plagiarism: true,
       };
       if (urlInput.trim()) {
@@ -155,7 +155,14 @@ export default function ContentIntelligence({ initialSection = 'overview' }) {
       await loadAnalysisDetails(created);
       addToast(`Content Intelligence complete (${created.analyzed_pages} pages analyzed).`, 'success');
     } catch (err) {
-      addToast(err.response?.data?.message || 'Content analysis failed.', 'error');
+      const apiMsg = err.response?.data?.message || err.response?.data?.detail;
+      if (apiMsg) {
+        addToast(apiMsg, 'error');
+      } else if (!err.response || err.response.status >= 500) {
+        addToast('Cannot reach WebTrace backend API (127.0.0.1:8000). Ensure the Django server is running.', 'error');
+      } else {
+        addToast('Content analysis failed.', 'error');
+      }
     } finally {
       setRunning(false);
     }

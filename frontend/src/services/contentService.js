@@ -3,7 +3,7 @@ import { downloadBlob } from '../utils/formatUtils';
 
 export const contentService = {
   async runAnalysis(payload) {
-    const { data } = await api.post('/content/analyze/', payload, { timeout: 90000 });
+    const { data } = await api.post('/content/analyze/', payload, { timeout: 120000 });
     return data;
   },
   async listAnalyses(websiteId = null) {
