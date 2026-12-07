@@ -24,7 +24,7 @@ def _parse_wayback_timestamp(ts: str) -> Optional[datetime]:
 
 def search_wayback_snapshots(
     url: str,
-    limit: int = 150,
+    limit: int = 80,
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
     collapse: str = 'timestamp:8',
@@ -42,7 +42,7 @@ def search_wayback_snapshots(
     if date_to:
         params['to'] = date_to.replace('-', '')
 
-    resp = requests.get(WAYBACK_CDX_URL, params=params, headers=REQUEST_HEADERS, timeout=15)
+    resp = requests.get(WAYBACK_CDX_URL, params=params, headers=REQUEST_HEADERS, timeout=7)
     resp.raise_for_status()
     rows = resp.json()
     if not rows or len(rows) < 2:
@@ -105,7 +105,7 @@ def discover_wayback_urls(domain: str, limit: int = 120) -> List[Dict[str, Any]]
         'filter': 'mimetype:text/html',
         'limit': limit,
     }
-    resp = requests.get(WAYBACK_CDX_URL, params=params, headers=REQUEST_HEADERS, timeout=15)
+    resp = requests.get(WAYBACK_CDX_URL, params=params, headers=REQUEST_HEADERS, timeout=7)
     resp.raise_for_status()
     rows = resp.json()
     if not rows or len(rows) < 2:

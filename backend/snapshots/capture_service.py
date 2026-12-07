@@ -141,7 +141,7 @@ def _detect_protection_wall(html: str, status_code: Optional[int]) -> Optional[s
 def check_live_url_metadata(url: str) -> Dict[str, Any]:
     """Safely check live availability, status code, title, and favicon without Playwright."""
     try:
-        resp = safe_http_get(url, timeout=8, max_bytes=1024 * 1024)
+        resp = safe_http_get(url, timeout=5, max_bytes=512 * 1024)
         html = resp.text[:300000]
         _, meta = extract_html_intelligence(html, resp.url)
         parsed = urlparse(resp.url)

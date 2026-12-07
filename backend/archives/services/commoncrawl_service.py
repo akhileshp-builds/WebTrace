@@ -2,6 +2,7 @@ import gzip
 import hashlib
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
@@ -22,7 +23,7 @@ def get_available_indexes(max_indexes: int = 4) -> List[Dict[str, Any]]:
     if _INDEX_CACHE['indexes'] and now < _INDEX_CACHE['expires_at']:
         return _INDEX_CACHE['indexes'][:max_indexes]
 
-    resp = requests.get(COLLINFO_URL, headers=REQUEST_HEADERS, timeout=10)
+    resp = requests.get(COLLINFO_URL, headers=REQUEST_HEADERS, timeout=5)
     resp.raise_for_status()
     indexes = resp.json() or []
     _INDEX_CACHE['indexes'] = indexes
@@ -40,81 +41,84 @@ def _parse_cc_timestamp(ts: str) -> Optional[datetime]:
         return None
 
 
-def search_commoncrawl_snapshots(url: str, max_indexes: int = 3, limit_per_index: int = 25) -> List[Dict[str, Any]]:
-    """Query recent Common Crawl CDX indexes for matching URL crawl records."""
+def search_commoncrawl_snapshots(url: str, max_indexes: int = 2, limit_per_index: int = 20) -> List[Dict[str, Any]]:
+    """Query recent Common Crawl CDX indexes concurrently for matching URL crawl records."""
     indexes = get_available_indexes(max_indexes=max_indexes)
     results = []
     seen = set()
 
-    for idx in indexes:
+    def _query_one(idx):
         cdx_api = idx.get('cdx-api')
         if not cdx_api:
-            continue
+            return idx, ''
         try:
             resp = requests.get(
                 cdx_api,
                 params={'url': url, 'output': 'json', 'limit': limit_per_index},
                 headers=REQUEST_HEADERS,
-                timeout=12,
+                timeout=6,
             )
             if resp.status_code == 404:
-                continue
+                return idx, ''
             resp.raise_for_status()
+            return idx, resp.text
         except requests.RequestException:
-            continue
+            return idx, ''
 
-        for line in resp.text.splitlines():
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                record = json.loads(line)
-            except json.JSONDecodeError:
-                continue
+    with ThreadPoolExecutor(max_workers=max(1, len(indexes))) as ex:
+        for idx, raw_text in ex.map(_query_one, indexes):
+            for line in raw_text.splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
 
-            ts = record.get('timestamp', '')
-            original = record.get('url', url)
-            dt = _parse_cc_timestamp(ts)
-            if not dt:
-                continue
+                ts = record.get('timestamp', '')
+                original = record.get('url', url)
+                dt = _parse_cc_timestamp(ts)
+                if not dt:
+                    continue
 
-            dedup_key = f'{ts}:{original}'
-            if dedup_key in seen:
-                continue
-            seen.add(dedup_key)
+                dedup_key = f'{ts}:{original}'
+                if dedup_key in seen:
+                    continue
+                seen.add(dedup_key)
 
-            try:
-                status_code = int(record.get('status')) if record.get('status') else None
-            except (TypeError, ValueError):
-                status_code = None
+                try:
+                    status_code = int(record.get('status')) if record.get('status') else None
+                except (TypeError, ValueError):
+                    status_code = None
 
-            filename = record.get('filename', '')
-            snap_hash = hashlib.sha1(dedup_key.encode()).hexdigest()[:12]
+                filename = record.get('filename', '')
+                snap_hash = hashlib.sha1(dedup_key.encode()).hexdigest()[:12]
 
-            # Common Crawl stores raw WARC segments rather than a replayable web proxy
-            results.append({
-                'snapshot_id': f'commoncrawl:{ts}:{snap_hash}',
-                'provider': 'commoncrawl',
-                'original_url': original,
-                'normalized_url': url,
-                'captured_at': dt.isoformat(),
-                'capture_date': dt.strftime('%Y-%m-%d'),
-                'timestamp': ts,
-                'status_code': status_code,
-                'mime_type': record.get('mime') or 'text/html',
-                'digest': record.get('digest') or '',
-                'archived_url': f'{COMMONCRAWL_DATA_BASE}/{filename}' if filename else '',
-                'snapshot_type': 'historical_archive',
-                'availability_status': 'metadata_only',
-                'raw_metadata': {
-                    'index_id': idx.get('id'),
-                    'index_name': idx.get('name'),
-                    'filename': filename,
-                    'offset': record.get('offset'),
-                    'length': record.get('length'),
-                    'note': 'Raw WARC archive record (not a directly replayable webpage).',
-                },
-            })
+                # Common Crawl stores raw WARC segments rather than a replayable web proxy
+                results.append({
+                    'snapshot_id': f'commoncrawl:{ts}:{snap_hash}',
+                    'provider': 'commoncrawl',
+                    'original_url': original,
+                    'normalized_url': url,
+                    'captured_at': dt.isoformat(),
+                    'capture_date': dt.strftime('%Y-%m-%d'),
+                    'timestamp': ts,
+                    'status_code': status_code,
+                    'mime_type': record.get('mime') or 'text/html',
+                    'digest': record.get('digest') or '',
+                    'archived_url': f'{COMMONCRAWL_DATA_BASE}/{filename}' if filename else '',
+                    'snapshot_type': 'historical_archive',
+                    'availability_status': 'metadata_only',
+                    'raw_metadata': {
+                        'index_id': idx.get('id'),
+                        'index_name': idx.get('name'),
+                        'filename': filename,
+                        'offset': record.get('offset'),
+                        'length': record.get('length'),
+                        'note': 'Raw WARC archive record (not a directly replayable webpage).',
+                    },
+                })
 
     return results
 

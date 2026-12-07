@@ -76,6 +76,19 @@ export function useWebsiteHistory() {
     }
   }, [website]);
 
+  const hydrateFromSearchResult = useCallback((res) => {
+    if (!res?.website) return;
+    setWebsite(res.website);
+    setPages(res.pages || []);
+    setSelectedPage(res.selected_path || null);
+    setSnapshots(res.snapshots || []);
+    setProviderStatuses(res.provider_statuses || {});
+    setExternalLinks(res.external_links || []);
+    if (res.live_info) setLiveInfo(res.live_info);
+    setLoading(false);
+    setError(null);
+  }, []);
+
   return {
     website,
     setWebsite,
@@ -93,6 +106,7 @@ export function useWebsiteHistory() {
     discovering,
     error,
     loadWebsite,
+    hydrateFromSearchResult,
     selectPage,
     runDiscovery,
   };

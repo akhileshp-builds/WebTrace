@@ -209,12 +209,36 @@ def search_and_sync_website(raw_url: str, user=None) -> Dict[str, Any]:
         tracked_path=target_path,
     )
 
-    # Run live metadata check and multi-archive query in parallel
+    from snapshots.models import Snapshot
+
+    has_cached_archives = Snapshot.objects.filter(
+        tracked_path=target_path, snapshot_type='historical_archive'
+    ).exists()
+
+    # Run live metadata check (and multi-archive query if not yet cached) in parallel
     with ThreadPoolExecutor(max_workers=2) as executor:
         live_future = executor.submit(check_live_url_metadata, target_path.normalized_url)
-        archive_future = executor.submit(query_all_archive_providers, target_path.normalized_url)
+        archive_future = (
+            None
+            if has_cached_archives
+            else executor.submit(query_all_archive_providers, target_path.normalized_url)
+        )
         live_info = live_future.result()
-        archive_info = archive_future.result()
+        if archive_future is not None:
+            archive_info = archive_future.result()
+        else:
+            archive_info = {
+                'snapshots': [],
+                'provider_statuses': {
+                    'cache': {
+                        'provider': 'wayback',
+                        'status': 'ok',
+                        'count': Snapshot.objects.filter(tracked_path=target_path, snapshot_type='historical_archive').count(),
+                        'message': 'Loaded cached archive records.',
+                    }
+                },
+                'external_links': [],
+            }
 
     if live_info.get('reachable'):
         website.live_status_code = live_info.get('status_code')

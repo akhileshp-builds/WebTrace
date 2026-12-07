@@ -75,6 +75,7 @@ export default function SiteExplorer() {
     discovering,
     error,
     loadWebsite,
+    hydrateFromSearchResult,
     selectPage,
     runDiscovery,
   } = useWebsiteHistory();
@@ -105,10 +106,15 @@ export default function SiteExplorer() {
   const initialPageId = searchParams.get('page');
 
   useEffect(() => {
+    const preloaded = location.state?.initialSearchResult;
+    if (preloaded?.website && String(preloaded.website.id) === String(websiteId)) {
+      hydrateFromSearchResult(preloaded);
+      return;
+    }
     if (websiteId) {
       loadWebsite(websiteId, initialPageId);
     }
-  }, [websiteId, initialPageId, loadWebsite]);
+  }, [websiteId, initialPageId, loadWebsite, hydrateFromSearchResult]);
 
   useEffect(() => {
     if (!websiteId) return;

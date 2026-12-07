@@ -92,13 +92,15 @@ def _sanitize_replay_html(raw_html: str, base_url: str) -> str:
         if http_equiv in ('refresh', 'content-security-policy', 'x-frame-options'):
             meta.decompose()
 
-    # Strip inline event handlers and javascript: links
+    # Strip inline event handlers, javascript: links, and lazy-load images so iframe onLoad fires fast
     for el in soup.find_all(True):
         for attr in list(el.attrs.keys()):
             if attr.lower().startswith('on'):
                 del el.attrs[attr]
         if el.name == 'a' and el.get('href', '').strip().lower().startswith('javascript:'):
             el['href'] = '#'
+        if el.name == 'img' and not el.get('loading'):
+            el['loading'] = 'lazy'
 
     # Ensure relative CSS/images resolve against the archive or original URL
     if soup.head:
@@ -147,7 +149,7 @@ class SnapshotReplayView(APIView):
                 upstream = requests.get(
                     fetch_url,
                     headers={'User-Agent': 'WebTrace/1.0 (+https://webtrace.local)'},
-                    timeout=16,
+                    timeout=9,
                 )
                 upstream.raise_for_status()
                 if len(upstream.content) > 5 * 1024 * 1024:

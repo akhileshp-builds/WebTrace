@@ -21,13 +21,13 @@ def _parse_arquivo_timestamp(ts: str) -> Optional[datetime]:
         return None
 
 
-def search_arquivo_snapshots(url: str, limit: int = 100) -> List[Dict[str, Any]]:
+def search_arquivo_snapshots(url: str, limit: int = 60) -> List[Dict[str, Any]]:
     """Query Arquivo.pt versionHistory endpoint for historical captures of a URL."""
     params = {
         'versionHistory': url,
         'maxItems': min(limit, 100),
     }
-    resp = requests.get(ARQUIVO_TEXTSEARCH_URL, params=params, headers=REQUEST_HEADERS, timeout=15)
+    resp = requests.get(ARQUIVO_TEXTSEARCH_URL, params=params, headers=REQUEST_HEADERS, timeout=7)
     resp.raise_for_status()
     data = resp.json()
     items = data.get('response_items') or []
@@ -86,7 +86,7 @@ def discover_arquivo_urls(domain: str, limit: int = 50) -> List[Dict[str, Any]]:
         'siteSearch': domain,
         'maxItems': min(limit, 50),
     }
-    resp = requests.get(ARQUIVO_TEXTSEARCH_URL, params=params, headers=REQUEST_HEADERS, timeout=15)
+    resp = requests.get(ARQUIVO_TEXTSEARCH_URL, params=params, headers=REQUEST_HEADERS, timeout=7)
     resp.raise_for_status()
     data = resp.json()
     items = data.get('response_items') or []

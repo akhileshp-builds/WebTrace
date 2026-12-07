@@ -34,6 +34,7 @@ export default function SnapshotViewer() {
   const navigate = useNavigate();
   const [snapshot, setSnapshot] = useState(null);
   const [viewport, setViewport] = useState('desktop');
+  const [viewMode, setViewMode] = useState('visual');
   const [warcPreview, setWarcPreview] = useState(null);
   const [loadingWarc, setLoadingWarc] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -231,20 +232,59 @@ export default function SnapshotViewer() {
           {iframeSrc && (
             <Card className="p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium text-[#A1A1AA]">
-                  Sandboxed Snapshot Preview ({VIEWPORTS[viewport].label})
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-medium text-[#A1A1AA]">
+                    Sandboxed Snapshot Preview ({VIEWPORTS[viewport].label})
+                  </span>
+                  <div className="flex items-center bg-[#09090B] border border-[#242429] rounded-lg p-0.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('visual')}
+                      className={`px-2.5 py-1 rounded-md font-medium ${
+                        viewMode === 'visual' ? 'bg-[#FF5500] text-white' : 'text-[#A1A1AA] hover:text-white'
+                      }`}
+                    >
+                      Visual Replay
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('text')}
+                      className={`px-2.5 py-1 rounded-md font-medium ${
+                        viewMode === 'text' ? 'bg-[#FF5500] text-white' : 'text-[#A1A1AA] hover:text-white'
+                      }`}
+                    >
+                      Fast Text &amp; Metadata
+                    </button>
+                  </div>
+                </div>
                 <span className="text-[11px] text-[#63636E]">
                   Served via WebTrace sanitized replay proxy • Scripts &amp; redirects disabled
                 </span>
               </div>
-              <div className="flex justify-center bg-[#09090B] rounded-xl p-3 border border-[#242429] overflow-x-auto">
-                <SandboxedIframePreview
-                  src={iframeSrc}
-                  viewportWidth={VIEWPORTS[viewport].width}
-                  originalArchiveUrl={snapshot.archived_url || iframeSrc}
-                />
-              </div>
+              {viewMode === 'visual' ? (
+                <div className="flex justify-center bg-[#09090B] rounded-xl p-3 border border-[#242429] overflow-x-auto">
+                  <SandboxedIframePreview
+                    src={iframeSrc}
+                    viewportWidth={VIEWPORTS[viewport].width}
+                    originalArchiveUrl={snapshot.archived_url || iframeSrc}
+                  />
+                </div>
+              ) : (
+                <div className="bg-[#09090B] rounded-xl p-4 border border-[#242429] max-h-[620px] overflow-y-auto space-y-4 text-xs">
+                  <div>
+                    <div className="text-[#63636E] mb-1">Extracted Text</div>
+                    <pre className="whitespace-pre-wrap font-sans text-[#E4E4E7] leading-relaxed">
+                      {snapshot.extracted_text || 'No extracted text cached yet. Open Visual Replay once to extract and cache this snapshot.'}
+                    </pre>
+                  </div>
+                  <div>
+                    <div className="text-[#63636E] mb-1">Page Metadata</div>
+                    <pre className="p-3 rounded-lg bg-[#121215] border border-[#242429] text-[#A1A1AA] overflow-x-auto">
+                      {JSON.stringify(snapshot.page_metadata, null, 2)}
+                    </pre>
+                  </div>
+                </div>
+              )}
             </Card>
           )}
         </div>
